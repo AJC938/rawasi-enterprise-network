@@ -1,0 +1,31 @@
+! YNB-FW1 - ASA 5506-X protecting the OT zone (routed mode)
+hostname YNB-FW1
+interface GigabitEthernet1/1
+ nameif outside
+ security-level 0
+ ip address 10.255.1.10 255.255.255.252
+interface GigabitEthernet1/2
+ nameif ot-inside
+ security-level 100
+ ip address 10.30.200.1 255.255.255.0
+route outside 0.0.0.0 0.0.0.0 10.255.1.9 1
+!
+! Only engineering VLANs (Yanbu 10.30.40.0/24, Jeddah 10.10.40.0/24) may reach OT
+access-list OUTSIDE-IN extended permit icmp 10.30.40.0 255.255.255.0 10.30.200.0 255.255.255.0
+access-list OUTSIDE-IN extended permit icmp 10.10.40.0 255.255.255.0 10.30.200.0 255.255.255.0
+access-list OUTSIDE-IN extended permit tcp 10.30.40.0 255.255.255.0 10.30.200.0 255.255.255.0 eq www
+access-list OUTSIDE-IN extended permit tcp 10.10.40.0 255.255.255.0 10.30.200.0 255.255.255.0 eq www
+access-list OUTSIDE-IN extended deny ip any any
+access-group OUTSIDE-IN in interface outside
+!
+! OT devices may only answer, never start connections out
+access-list OT-OUT extended permit icmp any any echo-reply
+access-list OT-OUT extended deny ip any any
+access-group OT-OUT in interface ot-inside
+!
+class-map inspection_default
+ match default-inspection-traffic
+policy-map global_policy
+ class inspection_default
+  inspect icmp
+service-policy global_policy global

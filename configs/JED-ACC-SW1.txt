@@ -1,0 +1,49 @@
+! JED-ACC-SW1 - Access switch (2960). ACC-SW2/ACC-SW3 follow the same template.
+hostname JED-ACC-SW1
+vtp mode transparent
+spanning-tree mode rapid-pvst
+! (same VLAN list as the cores)
+interface GigabitEthernet0/1
+ description UPLINK-CORE1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,100,999
+interface GigabitEthernet0/2
+ description UPLINK-CORE2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,100,999
+interface range FastEthernet0/1 - 2
+ description IT-USERS
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+interface FastEthernet0/3
+ description ADMIN-PC
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+interface FastEthernet0/20
+ description STAFF-LAPTOP
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface range FastEthernet0/4 - 19 , FastEthernet0/21 - 24
+ switchport access vlan 999
+ shutdown
+!
+ip dhcp snooping
+ip dhcp snooping vlan 10,20,30,40,50,60
+no ip dhcp snooping information option
+interface range GigabitEthernet0/1 - 2
+ ip dhcp snooping trust
+!
+interface Vlan10
+ ip address 10.10.10.11 255.255.255.0
+ip default-gateway 10.10.10.1

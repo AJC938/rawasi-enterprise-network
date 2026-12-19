@@ -1,0 +1,108 @@
+! JED-CORE-SW1 - Layer 3 core (Catalyst 3650)
+! CORE2 is the mirror: .3 addresses, Gi1/0/1 = 10.255.1.6/30, Loopback 10.255.255.3,
+! priority 110 for VLANs 40/50/60/100 and 90 for 10/20/30, STP roots reversed.
+hostname JED-CORE-SW1
+ip routing
+vtp mode transparent
+spanning-tree mode rapid-pvst
+vlan 10
+ name MGMT
+vlan 20
+ name IT
+vlan 30
+ name HR-FIN
+vlan 40
+ name ENG
+vlan 50
+ name WIFI-STAFF
+vlan 60
+ name WIFI-GUEST
+vlan 100
+ name SERVERS
+vlan 999
+ name BLACKHOLE
+spanning-tree vlan 10,20,30 root primary
+spanning-tree vlan 40,50,60,100 root secondary
+!
+interface range GigabitEthernet1/0/23 - 24
+ speed 1000
+ channel-group 1 mode active
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,100,999
+interface range GigabitEthernet1/0/2 - 5
+ description TO-ACCESS-SWITCHES
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,100,999
+interface GigabitEthernet1/0/1
+ description TO-JED-EDGE-R1
+ no switchport
+ ip address 10.255.1.2 255.255.255.252
+interface Loopback0
+ ip address 10.255.255.2 255.255.255.255
+!
+interface Vlan10
+ ip address 10.10.10.2 255.255.255.0
+ standby version 2
+ standby 10 ip 10.10.10.1
+ standby 10 priority 110
+ standby 10 preempt
+ ip helper-address 10.10.100.10
+interface Vlan20
+ ip address 10.10.20.2 255.255.255.0
+ standby version 2
+ standby 20 ip 10.10.20.1
+ standby 20 priority 110
+ standby 20 preempt
+ ip helper-address 10.10.100.10
+interface Vlan30
+ ip address 10.10.30.2 255.255.255.0
+ standby version 2
+ standby 30 ip 10.10.30.1
+ standby 30 priority 110
+ standby 30 preempt
+ ip helper-address 10.10.100.10
+interface Vlan40
+ ip address 10.10.40.2 255.255.255.0
+ standby version 2
+ standby 40 ip 10.10.40.1
+ standby 40 priority 90
+ standby 40 preempt
+ ip helper-address 10.10.100.10
+interface Vlan50
+ ip address 10.10.50.2 255.255.255.0
+ standby version 2
+ standby 50 ip 10.10.50.1
+ standby 50 priority 90
+ standby 50 preempt
+ ip helper-address 10.10.100.10
+interface Vlan60
+ ip address 10.10.60.2 255.255.255.0
+ standby version 2
+ standby 60 ip 10.10.60.1
+ standby 60 priority 90
+ standby 60 preempt
+ ip helper-address 10.10.100.10
+ ip access-group GUEST-ISOLATION in
+interface Vlan100
+ ip address 10.10.100.2 255.255.255.0
+ standby version 2
+ standby 100 ip 10.10.100.1
+ standby 100 priority 90
+ standby 100 preempt
+!
+ip access-list extended GUEST-ISOLATION
+ permit udp any any eq bootps
+ permit udp any host 10.10.100.10 eq domain
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip any any
+!
+router ospf 1
+ router-id 10.255.255.2
+ passive-interface default
+ no passive-interface GigabitEthernet1/0/1
+ network 10.10.0.0 0.0.255.255 area 0
+ network 10.255.1.0 0.0.0.3 area 0
+ network 10.255.255.2 0.0.0.0 area 0

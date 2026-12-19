@@ -1,0 +1,42 @@
+! YNB-RTR1 - Yanbu plant router (OSPF area 30)
+hostname YNB-RTR1
+interface Loopback0
+ ip address 10.255.255.5 255.255.255.255
+interface GigabitEthernet0/0
+ description TO-ISP-A
+ ip address 203.0.113.10 255.255.255.252
+ ip nat outside
+interface GigabitEthernet0/1.10
+ encapsulation dot1Q 10
+ ip address 10.30.10.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/1.40
+ encapsulation dot1Q 40
+ ip address 10.30.40.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/1.999
+ encapsulation dot1Q 999 native
+interface GigabitEthernet0/2
+ description TO-YNB-FW1 (OT firewall)
+ ip address 10.255.1.9 255.255.255.252
+interface Tunnel1
+ ip address 10.255.2.6 255.255.255.252
+ tunnel source GigabitEthernet0/0
+ tunnel destination 203.0.113.2
+ip route 0.0.0.0 0.0.0.0 203.0.113.9
+ip route 10.30.200.0 255.255.255.0 10.255.1.10
+!
+! OT subnet 10.30.200.0/24 is NOT in the NAT list: the OT zone never reaches the internet
+access-list 10 permit 10.30.10.0 0.0.0.255
+access-list 10 permit 10.30.40.0 0.0.0.255
+ip nat inside source list 10 interface GigabitEthernet0/0 overload
+!
+router ospf 1
+ router-id 10.255.255.5
+ passive-interface GigabitEthernet0/1.10
+ passive-interface GigabitEthernet0/1.40
+ passive-interface GigabitEthernet0/2
+ network 10.30.0.0 0.0.255.255 area 30
+ network 10.255.2.4 0.0.0.3 area 30
+ network 10.255.255.5 0.0.0.0 area 30
+ redistribute static subnets

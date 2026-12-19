@@ -1,0 +1,49 @@
+! RUH-RTR1 - Riyadh branch router (router-on-a-stick, OSPF area 20)
+hostname RUH-RTR1
+interface Loopback0
+ ip address 10.255.255.4 255.255.255.255
+interface GigabitEthernet0/0
+ description TO-ISP-A
+ ip address 203.0.113.6 255.255.255.252
+ ip nat outside
+interface GigabitEthernet0/1.10
+ encapsulation dot1Q 10
+ ip address 10.20.10.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/1.50
+ encapsulation dot1Q 50
+ ip address 10.20.50.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/1.70
+ encapsulation dot1Q 70
+ ip address 10.20.70.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/1.999
+ encapsulation dot1Q 999 native
+interface Tunnel0
+ ip address 10.255.2.2 255.255.255.252
+ tunnel source GigabitEthernet0/0
+ tunnel destination 203.0.113.2
+ip route 0.0.0.0 0.0.0.0 203.0.113.5
+!
+ip dhcp excluded-address 10.20.10.1 10.20.10.49
+ip dhcp excluded-address 10.20.50.1 10.20.50.49
+ip dhcp excluded-address 10.20.70.1 10.20.70.49
+ip dhcp pool RUH-SALES
+ network 10.20.70.0 255.255.255.0
+ default-router 10.20.70.1
+ dns-server 10.10.100.10
+ domain-name rawasi.local
+! (RUH-MGMT and RUH-WIFI-STAFF pools are built the same way)
+!
+access-list 10 permit 10.20.0.0 0.0.255.255
+ip nat inside source list 10 interface GigabitEthernet0/0 overload
+!
+router ospf 1
+ router-id 10.255.255.4
+ passive-interface GigabitEthernet0/1.10
+ passive-interface GigabitEthernet0/1.50
+ passive-interface GigabitEthernet0/1.70
+ network 10.20.0.0 0.0.255.255 area 20
+ network 10.255.2.0 0.0.0.3 area 20
+ network 10.255.255.4 0.0.0.0 area 20
